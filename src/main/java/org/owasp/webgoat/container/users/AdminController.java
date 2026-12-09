@@ -4,6 +4,7 @@
  */
 package org.owasp.webgoat.container.users;
 
+import jakarta.validation.constraints.Pattern;
 import java.security.SecureRandom;
 import java.util.List;
 import lombok.AllArgsConstructor;
@@ -39,6 +40,7 @@ public class AdminController {
   private static final String CHARS =
       "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$";
   private static final int TEMP_PASSWORD_LENGTH = 12;
+  static final String USERNAME_PATTERN = "[a-z0-9-]{1,45}";
   private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
   private final UserService userService;
@@ -158,7 +160,9 @@ public class AdminController {
    */
   @PostMapping("/users/{username}/reset-password")
   @PreAuthorize("hasAuthority('WEBGOAT_ADMIN')")
-  public ResponseEntity<PasswordResetResponse> resetPassword(@PathVariable String username) {
+  public ResponseEntity<PasswordResetResponse> resetPassword(
+      // Same character set as registration (UserForm); anything else is rejected with 400.
+      @PathVariable @Pattern(regexp = USERNAME_PATTERN) String username) {
     String tempPassword = generateTemporaryPassword();
     try {
       userService.resetPassword(username, tempPassword);
